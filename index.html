@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>日食月食預測器 Eclipse Predictor</title>
+<meta name="description" content="2024–2035 知名日食與月食清單（近似／教育用途）、倒數、遮掩率模擬與沙羅週期說明。">
+<style>
+:root{--bg:#070b1d;--panel:#111936;--panel2:#17224a;--text:#f2f4ff;--muted:#aab4d8;--sun:#ffc94d;--moon:#dfe6ff;--accent:#7dd3fc;--danger:#ff6b6b;--ok:#6ee7a8;--line:#2a3770}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC",sans-serif;background:radial-gradient(1000px 500px at 80% -10%,#2b2a6b 0,transparent 60%),radial-gradient(800px 400px at 0 0,#12365e 0,transparent 55%),var(--bg);color:var(--text);line-height:1.65}
+.wrap{max-width:1080px;margin:auto;padding:18px 16px 44px}
+header{text-align:center;padding:28px 8px 10px}
+h1{margin:0;font-size:clamp(1.9rem,6vw,3.2rem);letter-spacing:.02em}
+h1 .sun{color:var(--sun)}h1 .moon{color:var(--moon)}
+.sub{color:var(--muted);max-width:760px;margin:10px auto}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:18px;padding:18px;margin:16px 0;box-shadow:0 12px 32px rgba(0,0,0,.35)}
+h2{margin:0 0 10px;font-size:1.25rem}h3{margin:14px 0 6px}
+.warn{border:2px solid var(--danger);background:rgba(255,70,70,.13);border-radius:16px;padding:16px 18px;margin:16px 0}
+.warn strong{color:#ffb3b3}
+.grid{display:grid;grid-template-columns:1fr;gap:16px}
+@media(min-width:820px){.grid{grid-template-columns:1fr 1fr}.grid3{grid-template-columns:repeat(3,1fr)}}
+.big{font-size:clamp(1.5rem,5vw,2.4rem);font-weight:800;color:var(--sun)}
+.count{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+.count div{background:#0a1030;border:1px solid var(--line);border-radius:12px;padding:8px 14px;text-align:center;min-width:76px}
+.count b{display:block;font-size:1.5rem;color:var(--accent)}
+label{display:block;color:var(--muted);font-size:.92rem;margin:12px 0 4px}
+input[type=range]{width:100%;accent-color:var(--sun);min-height:36px}
+select,input[type=date]{width:100%;padding:11px;border-radius:10px;border:1px solid var(--line);background:#0a1030;color:var(--text);font-size:1rem}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+button{border:1px solid var(--line);background:#0d1538;color:var(--text);padding:10px 16px;border-radius:999px;cursor:pointer;font-size:.98rem;min-height:44px}
+button:hover,button.on{background:var(--sun);color:#231a00;border-color:var(--sun);font-weight:700}
+canvas{width:100%;height:auto;display:block;background:#05081a;border:1px solid var(--line);border-radius:14px}
+table{width:100%;border-collapse:collapse;font-size:.93rem}
+th,td{padding:9px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--accent)}
+tr[data-id]{cursor:pointer}tr[data-id]:hover{background:rgba(125,211,252,.08)}tr.sel{background:rgba(255,201,77,.14)}
+.tag{display:inline-block;padding:1px 9px;border-radius:999px;font-size:.8rem;border:1px solid var(--line);white-space:nowrap}
+.tag.total{background:rgba(255,201,77,.2);color:#ffe1a1}.tag.annular{background:rgba(255,150,80,.2);color:#ffc4a1}
+.tag.partial{background:rgba(125,211,252,.16);color:#bae6fd}.tag.lunar{background:rgba(190,170,255,.18);color:#ddd0ff}
+.tag.penumbral{background:rgba(170,180,216,.15);color:var(--muted)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-top:10px}
+.kv div{background:#0a1030;border:1px solid var(--line);border-radius:12px;padding:10px}
+.kv span{color:var(--muted);font-size:.85rem;display:block}.kv b{font-size:1.15rem}
+.note{color:var(--muted);font-size:.92rem}
+footer{color:var(--muted);font-size:.88rem;border-top:1px solid var(--line);margin-top:26px;padding-top:16px}
+a{color:var(--accent)}
+.scrollx{overflow-x:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<h1><span class="sun">☀ 日食</span>・<span class="moon">月食 ☾</span> 預測器</h1>
+<p class="sub">2024–2035 知名日食與月食清單、倒數計時、太陽—月球—地球幾何圖與遮掩率模擬。<br>本頁為<strong>近似／教育用途</strong>整理，日期以 UTC 日期為準；實際可見時間、食分與路徑請查官方來源（如 NASA Eclipse Web Site、中央氣象署）。</p>
+</header>
+
+<div class="warn" role="alert">
+<strong>⚠️ 安全警告：絕對不要用肉眼直視太陽！</strong>
+即使日偏食、太陽只剩一小角，直視仍可能造成永久視網膜損傷。一般墨鏡、煙燻玻璃、底片都<strong>不安全</strong>。觀測日食只能使用合格的日食眼鏡／太陽濾鏡，或以針孔投影等間接方式；望遠鏡與相機必須加裝專用太陽濾鏡。月食則可用肉眼安全觀看。
+</div>
+
+<section class="card" aria-label="下一場食">
+<h2>⏳ 下一場食（依你裝置的今天）</h2>
+<div id="nextName" class="big">—</div>
+<div id="nextMeta" class="note">—</div>
+<div class="count" id="countdown">
+<div><b id="cdD">–</b>天</div><div><b id="cdH">–</b>小時</div><div><b id="cdM">–</b>分</div><div><b id="cdS">–</b>秒</div>
+</div>
+<p class="note">倒數以該日 UTC 00:00 為粗略起點（<strong>近似</strong>，非食甚時刻）。精確時刻請查官方預報。</p>
+<label for="fromDate">或指定起始日期查詢下一場：</label>
+<input type="date" id="fromDate">
+<div class="btns"><button id="queryBtn" type="button">查詢下一場</button><button id="todayBtn" type="button">回到今天</button></div>
+<div id="queryResult" class="note" aria-live="polite"></div>
+</section>
+
+<section class="card">
+<h2>📍 觀測地點（近似可見性）</h2>
+<div class="btns" id="locBtns">
+<button type="button" data-loc="taipei">台北</button>
+<button type="button" data-loc="taichung">台中</button>
+<button type="button" data-loc="kaohsiung">高雄</button>
+</div>
+<div id="locNote" class="note"></div>
+<p class="note">台灣三地緯度差僅約 2.5°：月食可見性幾乎相同（差別在月亮高度與天氣）；日食的食分會略有差異，越接近食帶中心食分越大。本頁僅給<strong>約略</strong>判斷（可見／可能偏食／不可見），不提供各地精確食分與時刻。</p>
+</section>
+
+<section class="card">
+<h2>📋 2024–2035 知名食清單（策展、近似）</h2>
+<div class="btns" id="filterBtns">
+<button type="button" data-filter="all" class="on">全部</button>
+<button type="button" data-filter="solar">☀ 日食</button>
+<button type="button" data-filter="lunar">☾ 月食</button>
+<button type="button" data-filter="taiwan">台灣約略可見</button>
+</div>
+<div class="scrollx"><table>
+<thead><tr><th>日期（UTC）</th><th>類型</th><th>約略可見地區</th><th>台灣（約略）</th></tr></thead>
+<tbody id="tbody"></tbody>
+</table></div>
+<p class="note">點任一列可看詳情。清單為人工策展的「知名／重要」食，未列入所有半影月食與小偏食；地區描述為概略範圍，<strong>非精確食帶圖</strong>。規劃觀測前務必查 NASA／氣象署等官方來源確認。</p>
+<div id="detail" class="note" aria-live="polite"></div>
+</section>
+
+<div class="grid">
+<section class="card">
+<h2>🌐 太陽—月球—地球幾何</h2>
+<div class="btns">
+<button type="button" id="geoSolar" class="on">日食：月球在中間</button>
+<button type="button" id="geoLunar">月食：地球在中間</button>
+</div>
+<canvas id="geoCanvas" width="640" height="360" aria-label="日食月食幾何示意圖"></canvas>
+<p class="note" id="geoText"></p>
+<p class="note">圖未依比例：真實距離下太陽遠得多。食只發生在朔（日食）或望（月食）且月球接近黃道交點時，因此不是每月都有。</p>
+</section>
+
+<section class="card">
+<h2>🌓 遮掩率模擬（兩圓重疊）</h2>
+<canvas id="simCanvas" width="640" height="380" aria-label="太陽與月球圓盤重疊模擬"></canvas>
+<label for="sep">月球中心與太陽中心距離（以太陽半徑為單位）：<b id="sepVal"></b></label>
+<input type="range" id="sep" min="0" max="2.4" step="0.01" value="0.6">
+<label for="moonR">月球視半徑 ÷ 太陽視半徑：<b id="moonRVal"></b></label>
+<input type="range" id="moonR" min="0.85" max="1.08" step="0.005" value="1">
+<div class="kv">
+<div><span>遮掩率（面積）</span><b id="covOut">–</b></div>
+<div><span>食分（近似）</span><b id="magOut">–</b></div>
+<div><span>判定（近似）</span><b id="kindOut">–</b></div>
+</div>
+<p class="note">遮掩率＝兩圓重疊面積 ÷ 太陽圓盤面積（精確圓重疊公式）；食分≈（R<sub>日</sub>+R<sub>月</sub>−d）÷（2R<sub>日</sub>）。月球視半徑比 &lt;1 且完全重合時為日環食（金環）；≥1 且完全遮住為日全食。真實值還受觀測地點、大氣折射與月緣地形影響。</p>
+<div class="btns">
+<button type="button" data-preset="total">日全食</button>
+<button type="button" data-preset="annular">日環食</button>
+<button type="button" data-preset="partial">日偏食</button>
+<button type="button" data-preset="none">無食</button>
+</div>
+</section>
+</div>
+
+<section class="card">
+<h2>🔁 沙羅週期（Saros）</h2>
+<p>相隔一個沙羅週期（約 <b>6,585.32 天 ≈ 18 年 11 天 8 小時</b>）的日／月食，太陽、月球與交點的相對幾何幾乎重現，因此食的類型與持續時間相似；但多出的約 8 小時使地球多轉約 120°，所以下一次同系列食的可見地區會向西移約 120° 經度——這就是同系列日全食很少在同一地點重演的原因。</p>
+<label for="sarosDate">輸入一場食的日期，推估同系列下一場（近似）：</label>
+<input type="date" id="sarosDate" value="2024-04-08">
+<div class="btns"><button type="button" id="sarosBtn">＋一個沙羅週期</button></div>
+<div id="sarosOut" class="note" aria-live="polite"></div>
+<p class="note">例：2024-04-08 北美日全食 + 沙羅 ≈ 2042-04-20（東南亞一帶，近似）。此為教學推估，精確路徑請查官方星曆。</p>
+</section>
+
+<footer>
+<p><strong>免責聲明／近似說明：</strong>本網站為非營利教育用途。食清單為人工策展的近似資料（UTC 日期、概略可見地區、台灣約略可見性），未經精確星曆計算，可能有誤差或遺漏；倒數、沙羅推估與遮掩模擬皆為近似模型。<strong>請勿</strong>依本頁安排觀測或做安全判斷——請查 NASA Eclipse Web Site、中央氣象署等官方來源，並遵守日食觀測安全規範：<strong>切勿直視太陽</strong>。</p>
+</footer>
+</div>
+
+<script>
+(function(){
+"use strict";
+// Curated notable eclipses 2024-2035. Dates are UTC dates (approx/educational).
+// taiwan: 'yes' 約略可見 / 'partial' 可能偏食或部分階段 / 'no' 約略不可見
+var ECLIPSES=[
+{id:"2024-04-08-solar",date:"2024-04-08",kind:"solar",type:"total",name:"日全食",regions:"墨西哥、美國、加拿大東部（全食帶）；北美洲大部偏食",taiwan:"no",note:"北美「大日食」，全食最長約 4 分 28 秒（近似）。"},
+{id:"2024-09-18-lunar",date:"2024-09-18",kind:"lunar",type:"partial",name:"月偏食",regions:"美洲、歐洲、非洲西部",taiwan:"no",note:"小偏食，月球僅一小部分進入本影。"},
+{id:"2024-10-02-solar",date:"2024-10-02",kind:"solar",type:"annular",name:"日環食",regions:"太平洋東南部、智利、阿根廷（環食帶）",taiwan:"no",note:"環食最長約 7 分鐘（近似）。"},
+{id:"2025-03-14-lunar",date:"2025-03-14",kind:"lunar",type:"total",name:"月全食",regions:"美洲、歐洲西部、非洲西部",taiwan:"no",note:"台灣時間為白天，約略不可見。"},
+{id:"2025-03-29-solar",date:"2025-03-29",kind:"solar",type:"partial",name:"日偏食",regions:"北美洲東北部、歐洲西北部、非洲西北部",taiwan:"no",note:"深偏食，無全食／環食帶。"},
+{id:"2025-09-07-lunar",date:"2025-09-07",kind:"lunar",type:"total",name:"月全食",regions:"亞洲、澳洲、歐洲、非洲",taiwan:"yes",note:"台灣約 9/8 凌晨可見全程（近似，請查氣象署時刻）；血月。"},
+{id:"2025-09-21-solar",date:"2025-09-21",kind:"solar",type:"partial",name:"日偏食",regions:"南太平洋、紐西蘭、南極洲",taiwan:"no",note:"南半球偏食。"},
+{id:"2026-02-17-solar",date:"2026-02-17",kind:"solar",type:"annular",name:"日環食",regions:"南極洲（環食帶）、南美洲南部偏食",taiwan:"no",note:"環食帶主要在南極。"},
+{id:"2026-03-03-lunar",date:"2026-03-03",kind:"lunar",type:"total",name:"月全食",regions:"東亞、澳洲、太平洋、美洲",taiwan:"yes",note:"台灣傍晚至夜間約略可見（近似，請查官方時刻）。"},
+{id:"2026-08-12-solar",date:"2026-08-12",kind:"solar",type:"total",name:"日全食",regions:"北極、格陵蘭、冰島、西班牙（全食帶）；歐洲大部偏食",taiwan:"no",note:"歐洲難得的全食，西班牙傍晚可見（近似）。"},
+{id:"2026-08-28-lunar",date:"2026-08-28",kind:"lunar",type:"partial",name:"月偏食",regions:"美洲、歐洲、非洲",taiwan:"no",note:"深偏食。"},
+{id:"2027-02-06-solar",date:"2027-02-06",kind:"solar",type:"annular",name:"日環食",regions:"智利、阿根廷、南極洲（環食帶）",taiwan:"no",note:"南美洲環食。"},
+{id:"2027-08-02-solar",date:"2027-08-02",kind:"solar",type:"total",name:"日全食",regions:"非洲北部、中東（全食帶，含埃及路克索）；歐洲、亞洲西部偏食",taiwan:"no",note:"「世紀日食」：全食最長約 6 分 23 秒（近似）。"},
+{id:"2028-01-12-lunar",date:"2028-01-12",kind:"lunar",type:"partial",name:"月偏食",regions:"美洲、歐洲、非洲、亞洲西部",taiwan:"partial",note:"台灣約清晨月落前可能見部分階段（近似）。"},
+{id:"2028-01-26-solar",date:"2028-01-26",kind:"solar",type:"annular",name:"日環食",regions:"南美洲、大西洋、西班牙（環食帶）",taiwan:"no",note:"環食最長約 10 分鐘（近似）。"},
+{id:"2028-07-06-lunar",date:"2028-07-06",kind:"lunar",type:"partial",name:"月偏食",regions:"美洲、歐洲、非洲、亞洲西部",taiwan:"partial",note:"台灣約清晨可能見部分階段（近似）。"},
+{id:"2028-07-22-solar",date:"2028-07-22",kind:"solar",type:"total",name:"日全食",regions:"澳洲、紐西蘭（全食帶，含雪梨）；東南亞部分偏食",taiwan:"partial",note:"台灣可能見小偏食（近似，食分小、請查官方）。"},
+{id:"2028-12-31-lunar",date:"2028-12-31",kind:"lunar",type:"total",name:"月全食",regions:"歐洲、非洲、亞洲、澳洲",taiwan:"yes",note:"跨年夜月全食，台灣約略可見（近似）。"},
+{id:"2029-01-14-solar",date:"2029-01-14",kind:"solar",type:"partial",name:"日偏食",regions:"北美洲",taiwan:"no",note:"北美偏食。"},
+{id:"2029-06-12-solar",date:"2029-06-12",kind:"solar",type:"partial",name:"日偏食",regions:"北極、北美洲北部、歐洲北部",taiwan:"no",note:"高緯度偏食。"},
+{id:"2029-06-26-lunar",date:"2029-06-26",kind:"lunar",type:"total",name:"月全食",regions:"美洲、歐洲、非洲、亞洲西部",taiwan:"partial",note:"台灣約清晨月落前可能見部分階段（近似）。"},
+{id:"2029-12-05-solar",date:"2029-12-05",kind:"solar",type:"partial",name:"日偏食",regions:"南美洲南部、南極洲",taiwan:"no",note:"南半球偏食。"},
+{id:"2029-12-20-lunar",date:"2029-12-20",kind:"lunar",type:"total",name:"月全食",regions:"美洲、歐洲、非洲、亞洲",taiwan:"partial",note:"台灣約清晨可能見部分階段（近似）。"},
+{id:"2030-06-01-solar",date:"2030-06-01",kind:"solar",type:"annular",name:"日環食",regions:"非洲北部、歐洲、亞洲（環食帶經土耳其、俄羅斯至日本一帶）",taiwan:"partial",note:"台灣可能見偏食（近似，接近日落、請查官方）。"},
+{id:"2030-11-25-solar",date:"2030-11-25",kind:"solar",type:"total",name:"日全食",regions:"非洲南部、澳洲（全食帶）",taiwan:"no",note:"全食帶經南非至澳洲。"},
+{id:"2031-05-21-solar",date:"2031-05-21",kind:"solar",type:"annular",name:"日環食",regions:"非洲、亞洲南部（環食帶）",taiwan:"partial",note:"台灣可能見偏食（近似）。"},
+{id:"2031-11-14-solar",date:"2031-11-14",kind:"solar",type:"hybrid",name:"全環食",regions:"太平洋、美洲（全環食帶）",taiwan:"no",note:"罕見的全環食（混合食）。"},
+{id:"2032-05-09-solar",date:"2032-05-09",kind:"solar",type:"annular",name:"日環食",regions:"南美洲、大西洋、非洲西南部（環食帶）",taiwan:"no",note:"南大西洋環食。"},
+{id:"2032-10-18-lunar",date:"2032-10-18",kind:"lunar",type:"total",name:"月全食",regions:"亞洲、澳洲、太平洋、美洲",taiwan:"yes",note:"台灣約略可見（近似，請查官方時刻）。"},
+{id:"2032-11-03-solar",date:"2032-11-03",kind:"solar",type:"total",name:"日全食",regions:"美洲、歐洲、非洲（全食帶）",taiwan:"no",note:"大西洋兩岸全食。"},
+{id:"2033-03-30-solar",date:"2033-03-30",kind:"solar",type:"total",name:"日全食",regions:"阿拉斯加、俄羅斯遠東（全食帶）",taiwan:"partial",note:"台灣可能見小偏食（近似）。"},
+{id:"2033-10-08-lunar",date:"2033-10-08",kind:"lunar",type:"total",name:"月全食",regions:"亞洲、澳洲、太平洋、美洲",taiwan:"yes",note:"台灣約略可見（近似）。"},
+{id:"2034-03-20-solar",date:"2034-03-20",kind:"solar",type:"total",name:"日全食",regions:"非洲、亞洲（全食帶經中國中部）",taiwan:"partial",note:"台灣可望見明顯偏食（近似，務必用日食眼鏡、查官方食分）。"},
+{id:"2035-09-02-solar",date:"2035-09-02",kind:"solar",type:"total",name:"日全食",regions:"中國、朝鮮半島、日本（全食帶）",taiwan:"partial",note:"台灣可望見偏食（近似，務必用日食眼鏡、查官方食分）。"}
+];
+
+var LOCATIONS={
+ taipei:{id:"taipei",name:"台北",lat:25.03,lng:121.56},
+ taichung:{id:"taichung",name:"台中",lat:24.14,lng:120.68},
+ kaohsiung:{id:"kaohsiung",name:"高雄",lat:22.62,lng:120.31}
+};
+var SAROS_DAYS=6585.32;
+
+function parseDate(s){
+ if(s instanceof Date) return new Date(s.getTime());
+ var str=String(s);
+ if(str.indexOf("T")>=0) return new Date(str);
+ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str);
+ if(m) return new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));
+ var d=new Date(s); return d;
+}
+function fmtDate(d){return d.toISOString().slice(0,10);}
+
+// Exact circle-circle overlap area.
+function circleOverlapArea(r1,r2,d){
+ r1=Math.abs(r1);r2=Math.abs(r2);d=Math.abs(d);
+ if(d>=r1+r2) return 0;
+ var rmin=Math.min(r1,r2);
+ if(d<=Math.abs(r1-r2)) return Math.PI*rmin*rmin;
+ var a1=r1*r1*Math.acos((d*d+r1*r1-r2*r2)/(2*d*r1));
+ var a2=r2*r2*Math.acos((d*d+r2*r2-r1*r1)/(2*d*r2));
+ var a3=0.5*Math.sqrt(Math.max(0,(-d+r1+r2)*(d+r1-r2)*(d-r1+r2)*(d+r1+r2)));
+ return a1+a2-a3;
+}
+function coverageFraction(sunR,moonR,d){
+ if(!(sunR>0)) return 0;
+ return circleOverlapArea(sunR,moonR,d)/(Math.PI*sunR*sunR);
+}
+function coveragePercent(sunR,moonR,d){return coverageFraction(sunR,moonR,d)*100;}
+function eclipseMagnitude(sunR,moonR,d){
+ if(!(sunR>0)) return 0;
+ return Math.max(0,(sunR+moonR-d)/(2*sunR));
+}
+function classifySim(sunR,moonR,d){
+ var cov=coverageFraction(sunR,moonR,d);
+ if(cov<=0) return "無食";
+ if(d+sunR<=moonR) return "日全食";
+ if(d+moonR<=sunR) return "日環食";
+ return "日偏食";
+}
+function nextEclipse(from,filter){
+ var t=parseDate(from||new Date()).getTime();
+ for(var i=0;i<ECLIPSES.length;i++){
+   var e=ECLIPSES[i];
+   if(parseDate(e.date).getTime()>=t){
+     if(!filter||filter==="all") return e;
+     if(filter==="taiwan"&&(e.taiwan==="yes"||e.taiwan==="partial")) return e;
+     if(e.kind===filter||e.type===filter) return e;
+   }
+ }
+ return null;
+}
+function countdownParts(from,to){
+ var diff=parseDate(to).getTime()-parseDate(from).getTime();
+ var past=diff<0; diff=Math.abs(diff);
+ var s=Math.floor(diff/1000);
+ return {past:past,totalMs:diff,days:Math.floor(s/86400),hours:Math.floor(s%86400/3600),minutes:Math.floor(s%3600/60),seconds:s%60};
+}
+function sarosNext(dateStr){
+ var d=parseDate(dateStr);
+ return fmtDate(new Date(d.getTime()+SAROS_DAYS*86400000));
+}
+function taiwanLabel(v){return v==="yes"?"✅ 約略可見":v==="partial"?"◐ 可能部分／偏食":"✕ 約略不可見";}
+
+var state={filter:"all",location:"taipei",selectedId:null,geo:"solar",sep:0.6,moonR:1,next:null};
+var $=function(id){return document.getElementById(id);};
+
+function renderTable(){
+ var rows=ECLIPSES.filter(function(e){
+   if(state.filter==="all") return true;
+   if(state.filter==="taiwan") return e.taiwan==="yes"||e.taiwan==="partial";
+   return e.kind===state.filter;
+ });
+ $("tbody").innerHTML=rows.map(function(e){
+   var cls=e.kind==="lunar"?"lunar":e.type;
+   return '<tr data-id="'+e.id+'" class="'+(state.selectedId===e.id?"sel":"")+'"><td>'+e.date+'</td><td><span class="tag '+cls+'">'+(e.kind==="solar"?"☀ ":"☾ ")+e.name+'</span></td><td>'+e.regions+'</td><td>'+taiwanLabel(e.taiwan)+'</td></tr>';
+ }).join("");
+ Array.prototype.forEach.call(document.querySelectorAll("tr[data-id]"),function(tr){
+   tr.addEventListener("click",function(){selectEclipse(tr.getAttribute("data-id"));});
+ });
+}
+function selectEclipse(id){
+ var e=ECLIPSES.find(function(x){return x.id===id;});
+ if(!e) return null;
+ state.selectedId=id;
+ var loc=LOCATIONS[state.location];
+ $("detail").innerHTML="<strong>"+e.date+" "+e.name+"</strong>（UTC 日期，近似）<br>約略可見地區："+e.regions+
+  "<br>"+loc.name+"（"+loc.lat+"°N, "+loc.lng+"°E）約略判斷："+taiwanLabel(e.taiwan)+"。"+e.note+
+  (e.kind==="solar"?"<br><strong>觀測日食切勿直視太陽，須用合格日食眼鏡。</strong>":"");
+ renderTable();
+ return e;
+}
+function setLocation(id){
+ if(!LOCATIONS[id]) return null;
+ state.location=id;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-loc]"),function(b){b.classList.toggle("on",b.getAttribute("data-loc")===id);});
+ var loc=LOCATIONS[id];
+ var upcoming=nextEclipse(new Date(),"taiwan");
+ $("locNote").innerHTML="<strong>"+loc.name+"</strong>（"+loc.lat+"°N, "+loc.lng+"°E）：下一場台灣約略可見的食是 <strong>"+
+   (upcoming?upcoming.date+" "+upcoming.name+"（"+taiwanLabel(upcoming.taiwan)+"）":"清單範圍內無")+"</strong>（近似，請查官方時刻與天氣）。";
+ if(state.selectedId) selectEclipse(state.selectedId);
+ return loc;
+}
+function setFilter(f){
+ state.filter=f;
+ Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"),function(b){b.classList.toggle("on",b.getAttribute("data-filter")===f);});
+ renderTable(); return f;
+}
+function updateNext(from){
+ var e=nextEclipse(from||new Date());
+ state.next=e;
+ if(!e){$("nextName").textContent="清單範圍（2024–2035）內無下一場";$("nextMeta").textContent="請查官方星曆。";return null;}
+ $("nextName").textContent=e.date+" "+e.name;
+ $("nextMeta").textContent="約略可見："+e.regions+"｜台灣："+taiwanLabel(e.taiwan)+"（近似）";
+ tickCountdown();
+ return e;
+}
+function tickCountdown(){
+ if(!state.next) return;
+ var p=countdownParts(new Date(),state.next.date+"T00:00:00Z");
+ $("cdD").textContent=p.days;$("cdH").textContent=p.hours;$("cdM").textContent=p.minutes;$("cdS").textContent=p.seconds;
+}
+function ctxOf(id){
+ var c=$(id); if(!c) return null;
+ try{return c.getContext?c.getContext("2d"):null;}catch(e){return null;}
+}
+function drawGeo(){
+ $("geoText").textContent=state.geo==="solar"
+  ?"日食：朔時月球走到太陽與地球之間，月影落在地球表面一小帶（全食帶很窄），帶外看到偏食。"
+  :"月食：望時地球走到太陽與月球之間，月球進入地影；大氣折射的紅光使全食月呈暗紅色（血月）。夜半球皆可見，故比日全食常見得多。";
+ var ctx=ctxOf("geoCanvas"); if(!ctx) return;
+ var W=640,H=360;ctx.clearRect(0,0,W,H);
+ // stars
+ ctx.fillStyle="#8ea2ff";
+ for(var i=0;i<70;i++){ctx.fillRect((i*97)%W,(i*57)%H,2,2);}
+ var cy=H/2;
+ function body(x,r,color,label){
+   ctx.beginPath();ctx.arc(x,cy,r,0,7);ctx.fillStyle=color;ctx.fill();
+   ctx.fillStyle="#fff";ctx.font="16px sans-serif";ctx.textAlign="center";ctx.fillText(label,x,cy+r+24);
+ }
+ function shadow(x1,x2,spread,color){
+   ctx.beginPath();ctx.moveTo(x1,cy-26);ctx.lineTo(x2,cy-spread);ctx.lineTo(x2,cy+spread);ctx.lineTo(x1,cy+26);ctx.closePath();
+   ctx.fillStyle=color;ctx.fill();
+ }
+ if(state.geo==="solar"){
+   shadow(150,470,60,"rgba(0,0,0,.55)");
+   body(90,52,"#ffc94d","太陽");body(320,24,"#dfe6ff","月球");body(520,36,"#4da3ff","地球");
+ }else{
+   shadow(330,560,44,"rgba(120,60,40,.5)");
+   body(90,52,"#ffc94d","太陽");body(330,36,"#4da3ff","地球");body(560,24,"#e8b4a0","月球（血月）");
+ }
+}
+function setGeo(mode){
+ state.geo=mode==="lunar"?"lunar":"solar";
+ $("geoSolar").classList.toggle("on",state.geo==="solar");
+ $("geoLunar").classList.toggle("on",state.geo==="lunar");
+ drawGeo();return state.geo;
+}
+function drawSim(){
+ var cov=coveragePercent(1,state.moonR,state.sep);
+ var mag=eclipseMagnitude(1,state.moonR,state.sep);
+ $("sepVal").textContent=state.sep.toFixed(2);
+ $("moonRVal").textContent=state.moonR.toFixed(3);
+ $("covOut").textContent=cov.toFixed(1)+"%";
+ $("magOut").textContent=mag.toFixed(3);
+ $("kindOut").textContent=classifySim(1,state.moonR,state.sep);
+ var ctx=ctxOf("simCanvas"); if(!ctx) return;
+ var W=640,H=380,cx=W/2,cy=H/2,R=130;
+ ctx.clearRect(0,0,W,H);
+ ctx.fillStyle="#8ea2ff";for(var i=0;i<60;i++){ctx.fillRect((i*113)%W,(i*71)%H,2,2);}
+ var grad=ctx.createRadialGradient(cx,cy,R*0.2,cx,cy,R*1.7);
+ grad.addColorStop(0,"rgba(255,220,120,.95)");grad.addColorStop(0.55,"rgba(255,180,60,.55)");grad.addColorStop(1,"rgba(255,160,40,0)");
+ ctx.beginPath();ctx.arc(cx,cy,R*1.7,0,7);ctx.fillStyle=grad;ctx.fill();
+ ctx.beginPath();ctx.arc(cx,cy,R,0,7);ctx.fillStyle="#ffd76a";ctx.fill();
+ var mx=cx+state.sep*R;
+ ctx.beginPath();ctx.arc(mx,cy,R*state.moonR,0,7);ctx.fillStyle="#10142e";ctx.fill();
+ ctx.strokeStyle="#aab4d8";ctx.stroke();
+ if(classifySim(1,state.moonR,state.sep)==="日全食"){
+   ctx.beginPath();ctx.arc(cx,cy,R*1.06,0,7);ctx.strokeStyle="rgba(255,255,255,.85)";ctx.lineWidth=3;ctx.stroke();
+   ctx.fillStyle="#fff";ctx.font="15px sans-serif";ctx.textAlign="center";ctx.fillText("日冕（示意）",cx,cy-R*1.25);
+ }
+}
+function setSimulator(sep,moonR){
+ if(typeof sep==="number") state.sep=Math.max(0,Math.min(2.4,sep));
+ if(typeof moonR==="number") state.moonR=Math.max(0.5,Math.min(1.2,moonR));
+ $("sep").value=state.sep;$("moonR").value=Math.max(0.85,Math.min(1.08,state.moonR));
+ drawSim();
+ return {sep:state.sep,moonR:state.moonR,coveragePercent:coveragePercent(1,state.moonR,state.sep),magnitude:eclipseMagnitude(1,state.moonR,state.sep),kind:classifySim(1,state.moonR,state.sep)};
+}
+
+// wire UI
+Array.prototype.forEach.call(document.querySelectorAll("[data-filter]"),function(b){b.addEventListener("click",function(){setFilter(b.getAttribute("data-filter"));});});
+Array.prototype.forEach.call(document.querySelectorAll("[data-loc]"),function(b){b.addEventListener("click",function(){setLocation(b.getAttribute("data-loc"));});});
+$("geoSolar").addEventListener("click",function(){setGeo("solar");});
+$("geoLunar").addEventListener("click",function(){setGeo("lunar");});
+$("sep").addEventListener("input",function(){setSimulator(parseFloat(this.value),state.moonR);});
+$("moonR").addEventListener("input",function(){setSimulator(state.sep,parseFloat(this.value));});
+Array.prototype.forEach.call(document.querySelectorAll("[data-preset]"),function(b){
+ b.addEventListener("click",function(){
+   var p=b.getAttribute("data-preset");
+   if(p==="total") setSimulator(0,1.02);
+   else if(p==="annular") setSimulator(0,0.94);
+   else if(p==="partial") setSimulator(1.1,1);
+   else setSimulator(2.3,1);
+ });
+});
+$("queryBtn").addEventListener("click",function(){
+ var v=$("fromDate").value; if(!v){$("queryResult").textContent="請先選日期。";return;}
+ var e=nextEclipse(v);
+ $("queryResult").innerHTML=e?("自 "+v+" 起下一場：<strong>"+e.date+" "+e.name+"</strong>，約略可見："+e.regions+"（近似）"):"清單範圍內無下一場（近似清單至 2035）。";
+ if(e) selectEclipse(e.id);
+});
+$("todayBtn").addEventListener("click",function(){updateNext(new Date());$("queryResult").textContent="";});
+$("sarosBtn").addEventListener("click",function(){
+ var v=$("sarosDate").value; if(!v) return;
+ $("sarosOut").innerHTML=v+" ＋ 6,585.32 天 ≈ <strong>"+sarosNext(v)+"</strong>（同沙羅系列下一場，近似；可見地區約向西移 120° 經度）。";
+});
+
+renderTable();setLocation("taipei");updateNext(new Date());drawGeo();setSimulator(0.6,1);
+if(typeof setInterval==="function") setInterval(tickCountdown,1000);
+
+window.__app={
+ eclipses:ECLIPSES,ECLIPSES:ECLIPSES,locations:LOCATIONS,state:state,SAROS_DAYS:SAROS_DAYS,
+ circleOverlapArea:circleOverlapArea,coverageFraction:coverageFraction,coveragePercent:coveragePercent,
+ eclipseMagnitude:eclipseMagnitude,classifySim:classifySim,nextEclipse:nextEclipse,
+ countdownParts:countdownParts,sarosNext:sarosNext,parseDate:parseDate,
+ selectEclipse:selectEclipse,setLocation:setLocation,setFilter:setFilter,setGeo:setGeo,
+ setSimulator:setSimulator,updateNext:updateNext,taiwanLabel:taiwanLabel
+};
+})();
+</script>
+</body>
+</html>
